@@ -1,0 +1,642 @@
+function onOpen() {
+  var ui = SpreadsheetApp.getUi();
+  ui.createMenu('Generate Report')
+    .addItem('Generate', 'generateReport')
+    .addToUi();
+  ui.createMenu('Reset Sheet')
+    .addItem('Reset ClientDetail', 'resetcd')
+    .addItem('Reset BSPST', 'resetbspst')
+    .addItem('Reset PPST', 'resetppst')
+    .addItem('Reset PBST', 'resetpbst')
+    .addItem('Reset Astro PP hit', 'resetapph')
+    .addItem('Reset Astro PB hit', 'resetapbh')
+    .addItem('Reset Vastu PP hit', 'resetvpph')
+    .addItem('Reset Vastu PB hit', 'resetvpbh')
+    .addItem('Reset WorkAstro', 'resetwa')
+    .addItem('Reset Remedies 3D 2D', 'resetrtt')
+    .addItem('Reset All', 'resetall')
+    .addToUi();
+}
+
+// Replace with your actual spreadsheet ID and template doc ID
+const SPREADSHEET_ID = '1w1Yd8gNKNIvzzNqfP_kPnsTrrGbgfcFiwoLzoUr8c74'; // e.g., '1aBcDeFgHiJkLmNoPqRsTuVwXyZ'
+const TEMPLATE_DOC_ID = '1HegRA7LcA4_CSLckZ76PqgTZObdy4woqSh8Au6ZgTv4'; // e.g., '1AbCdEfGhIjKlMnOpQrStUvWxYz'
+
+function generateReport() {
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var clientSheet = ss.getSheetByName('ClientDetail');
+  
+  // Get data from ClientDetail using getDisplayValues to match sheet formatting
+  var clientData = clientSheet.getRange('A1:M51').getDisplayValues();
+  
+  // Extract specific data
+  var dataA0 = extractColumn(clientData, 1, 2, 5); // A2:A5
+  var dataB0 = extractColumn(clientData, 2, 2, 5); // B2:B5
+  var dataB1 = extractColumn(clientData, 2, 8, 12); // B8:B12
+  var dataC1 = extractColumn(clientData, 3, 8, 12); // C8:C12
+  var dataD1 = extractColumn(clientData, 4, 8, 12); // D8:D12
+  var dataE1 = extractColumn(clientData, 5, 8, 12); // E8:E12
+  var dataF1 = extractColumn(clientData, 6, 8, 12); // F8:F12
+  var dataG1 = extractColumn(clientData, 7, 8, 12); // G8:G12
+  var dataA2 = extractColumn(clientData, 1, 20, 34); // A20:A34
+  var dataB2 = extractColumn(clientData, 2, 20, 34); // B20:B34
+  var dataC2 = extractColumn(clientData, 3, 20, 34); // C20:C34
+  var dataD2 = extractColumn(clientData, 4, 20, 34); // D20:D34
+  var dataE2 = extractColumn(clientData, 5, 20, 34); // E20:E34
+  var headerB1 = clientData[6][1]; // B7
+  var headerC1 = clientData[6][2]; // C7
+  var headerD1 = clientData[6][3]; // D7
+  var headerE1 = clientData[6][4]; // E7
+  var headerF1 = clientData[6][5]; // F7
+  var headerG1 = clientData[6][6]; // G7
+  var headerA2 = clientData[18][0]; // A19
+  var headerB2 = clientData[18][1]; // B19
+  var headerC2 = clientData[18][2]; // C19
+  var headerD2 = clientData[18][3]; // D19
+  var headerE2 = clientData[18][4]; // E19
+  var headingText1 = clientData[17][0]; // A18
+  var headingText2 = clientData[36][1]; // B37
+  var headingText3 = clientData[43][1]; // B44
+  var headingText4 = clientData[50][1]; // B51
+  var clientInfo1 = extract2D(clientData, 4, 2, 7, 4); // D2:G4 (columns 4-7, rows 2-4, 0-indexed columns 3-6)
+  var clientInfo2 = extract2D(clientData, 9, 2, 13, 5); // I2:M5 (columns 9-13, rows 2-5, 0-indexed 8-12)
+
+  // Create a copy of the template doc
+  var templateFile = DriveApp.getFileById(TEMPLATE_DOC_ID);
+  var newFile = templateFile.makeCopy('Astro-Vastu Report');
+  var doc = DocumentApp.openById(newFile.getId());
+  var body = doc.getBody();
+  
+  body.clear();
+  
+  // First table
+  var table1 = body.appendTable();
+  for (var i = 0; i < 4; i++) {
+    var row = table1.appendTableRow();
+    var cell1 = row.appendTableCell(dataA0[i]);
+    var cell2 = row.appendTableCell(dataB0[i]);
+    cell1.editAsText().setBold(true);
+    cell2.editAsText().setBold(false);
+  }
+  
+  body.appendParagraph('');
+  
+  // Second table (Projects)
+  var table2 = body.appendTable();
+  var headerRow = table2.appendTableRow();
+  headerRow.appendTableCell('S.N.');
+  headerRow.appendTableCell(headerB1);
+  headerRow.appendTableCell(headerC1);
+  headerRow.appendTableCell(headerD1);
+  headerRow.appendTableCell(headerE1);
+  headerRow.appendTableCell(headerF1);
+  headerRow.appendTableCell(headerG1);
+  
+  setRowBold(headerRow, true);
+  
+  var serial = 1;
+  for (var i = 0; i < 5; i++) {
+    if (dataB1[i]) {
+      var row = table2.appendTableRow();
+      row.appendTableCell(serial.toString());
+      row.appendTableCell(dataB1[i]);
+      row.appendTableCell(dataC1[i]);
+      row.appendTableCell(dataD1[i]);
+      row.appendTableCell(dataE1[i]);
+      row.appendTableCell(dataF1[i]);
+      row.appendTableCell(dataG1[i]);
+      setRowBold(row, false);
+      serial++;
+    }
+  }
+  
+  body.appendPageBreak();
+  
+  // Heading 1 and third table (Logs)
+  var headingPara1 = body.appendParagraph(headingText1);
+  headingPara1.setHeading(DocumentApp.ParagraphHeading.HEADING1);
+  body.appendParagraph('');
+  
+  var table3 = body.appendTable();
+  headerRow = table3.appendTableRow();
+  headerRow.appendTableCell(headerA2);
+  headerRow.appendTableCell(headerB2);
+  headerRow.appendTableCell(headerC2);
+  headerRow.appendTableCell(headerD2);
+  headerRow.appendTableCell(headerE2);
+  setRowBold(headerRow, true);
+  
+  for (var i = 0; i < 15; i++) {
+    var row = table3.appendTableRow();
+    row.appendTableCell(dataA2[i]);
+    row.appendTableCell(dataB2[i]);
+    row.appendTableCell(dataC2[i]);
+    row.appendTableCell(dataD2[i]);
+    row.appendTableCell(dataE2[i]);
+    setRowBold(row, false);
+  }
+  
+  // BSPST section
+  body.appendPageBreak();
+  var headingPara = body.appendParagraph(headingText2);
+  headingPara.setHeading(DocumentApp.ParagraphHeading.HEADING2);
+  body.appendParagraph('');
+  addClientInfoTable(body, clientInfo1);
+  body.appendParagraph('');
+  addSheetTable(body, ss, 'BSPST', 'A1:D51', function(data, i) { return data[i][0] !== 'Select'; });
+  
+  // PPST section
+  body.appendPageBreak();
+  headingPara = body.appendParagraph(headingText3);
+  headingPara.setHeading(DocumentApp.ParagraphHeading.HEADING2);
+  body.appendParagraph('');
+  addClientInfoTable(body, clientInfo1);
+  body.appendParagraph('');
+  addSerialTable(body, ss, 'PPST', 'O1:O51');
+  
+  // PBST section
+  body.appendPageBreak();
+  headingPara = body.appendParagraph(headingText4);
+  headingPara.setHeading(DocumentApp.ParagraphHeading.HEADING2);
+  body.appendParagraph('');
+  addClientInfoTable(body, clientInfo1);
+  body.appendParagraph('');
+  addSerialTable(body, ss, 'PBST', 'K1:K51');
+  
+  // Remedies sections
+  addRemediesSection(body, '4. Astro-Vastu:  Astro Remedies for Individual (Planet to Planet)', ss, 'Astro PP hit', 'M7:M116', 'C7:C116', 'B7:B116', clientInfo1, clientInfo2);
+  addRemediesSection(body, '5. Astro-Vastu:  Astro Remedies for Individual (Planet to Box)', ss, 'Astro PB hit', 'J7:J116', 'C7:C116', 'B7:B116', clientInfo1, clientInfo2);
+  addRemediesSection(body, '6. Astro-Vastu: Vastu Remedies for Individual (Planet to Planet)', ss, 'Vastu PP hit', 'L7:L116', 'C7:C116', 'D7:D116', clientInfo1, clientInfo2);
+  addRemediesSection(body, '7. Astro-Vastu:  Vastu Remedies for Individual (Planet to Box)', ss, 'Vastu PB hit', 'J7:J116', 'C7:C116', 'C7:C116', clientInfo1, clientInfo2);
+  
+  // WorkAstro section
+  body.appendPageBreak();
+  var workSheet = ss.getSheetByName('WorkAstro');
+  if (workSheet) {
+    var workData = workSheet.getRange('A1:F92').getDisplayValues(); // Use getDisplayValues
+    var mainH = workData[0][1]; // B1
+    var pMain = body.appendParagraph('8. ' + (mainH || ''));
+    pMain.setHeading(DocumentApp.ParagraphHeading.HEADING2);
+    body.appendParagraph('');
+    
+    var letterIndex = 0;
+    for (var r = 1; r < 92; r++) { // 0-indexed rows
+      var subHd = workData[r][1]; // B (column 1)
+      var dVal = workData[r][3]; // D (column 3)
+      if (subHd && dVal !== 'Select') {
+        letterIndex++;
+        var letter = String.fromCharCode(64 + letterIndex);
+        var pSub = body.appendParagraph(letter + '. ' + subHd);
+        pSub.editAsText().setBold(true);
+        body.appendParagraph('');
+        
+        // First pass: collect data and calculate max word lengths
+        var hasSpecial = false;
+        var maxWordLen0 = 0;
+        var maxWordLen1 = 0;
+        var maxWordLen2 = 0;
+        var tableData = [];
+        for (var r2 = r; r2 < 92; r2++) {
+          var nextSub = workData[r2][1];
+          if (r2 > r && nextSub) break;
+          
+          var d2 = workData[r2][3];
+          if (d2 === 'Select') continue;
+          var f2 = workData[r2][5]; // F (column 5)
+          var isSpecial = (r2 + 1 >= 28 && r2 + 1 <= 37) || (r2 + 1 >= 58 && r2 + 1 <= 77); // Adjust for 0-index
+          if (isSpecial) hasSpecial = true;
+          
+          var e2 = isSpecial ? workData[r2][4] : ''; // E (column 4)
+          
+          maxWordLen0 = Math.max(maxWordLen0, getMaxWordLength(d2));
+          maxWordLen1 = Math.max(maxWordLen1, getMaxWordLength(hasSpecial && isSpecial ? e2 : f2));
+          if (hasSpecial) {
+            maxWordLen2 = Math.max(maxWordLen2, getMaxWordLength(f2));
+          }
+          
+          tableData.push({d2: d2, e2: e2, f2: f2, isSpecial: isSpecial});
+        }
+        
+        // Calculate widths
+        var charWidth = 7; // Approximate points per character
+        var padding = 20; // Padding for cell
+        var leftWidth = maxWordLen0 * charWidth + padding;
+        var middleWidth = 0;
+        if (hasSpecial) {
+          middleWidth = maxWordLen1 * charWidth + padding;
+        } else {
+          middleWidth = 0;
+        }
+        var contentWidth = body.getPageWidth() - body.getMarginLeft() - body.getMarginRight() - 20; // Buffer
+        var rightWidth = contentWidth - leftWidth - middleWidth;
+        
+        // Create table and add rows
+        var tbl = body.appendTable();
+        for (var k = 0; k < tableData.length; k++) {
+          var entry = tableData[k];
+          var row = tbl.appendTableRow();
+          row.appendTableCell(entry.d2);
+          if (hasSpecial) {
+            row.appendTableCell(entry.isSpecial ? entry.e2 : '');
+          }
+          row.appendTableCell(entry.f2);
+          setRowBold(row, false);
+        }
+        
+        // Set column widths
+        tbl.setColumnWidth(0, leftWidth);
+        if (hasSpecial) {
+          tbl.setColumnWidth(1, middleWidth);
+          tbl.setColumnWidth(2, rightWidth);
+        } else {
+          tbl.setColumnWidth(1, rightWidth);
+        }
+        
+        body.appendParagraph('');
+        r = r2 - 1;
+      }
+    }
+  }
+  
+// Helper to extract Drive file ID from URL
+function getDriveFileIdFromUrl(url) {
+  if (!url) return null;
+  var match = url.match(/\/file\/d\/([^/]+)\//);
+  return match ? match[1] : null;
+}
+
+// New Remedies 3D 2D section
+body.appendPageBreak();
+var headingPara = body.appendParagraph("9. Remedies for Health, Wealth, Happiness, Fulfillment etc.");
+headingPara.setHeading(DocumentApp.ParagraphHeading.HEADING2);
+body.appendParagraph('');
+
+var remediesSheet = ss.getSheetByName('Remedies 3D 2D');
+var s14Sheet = ss.getSheetByName('S14');
+
+if (remediesSheet && s14Sheet) {
+  var lastCol = remediesSheet.getLastColumn();
+  var remediesData = remediesSheet.getRange(1, 1, 11, lastCol).getDisplayValues(); // 11 rows
+  var s14Data = s14Sheet.getRange('A2:A50').getValues().flat();
+  var s14Images = s14Sheet.getRange('K2:K50').getValues().flat();
+
+  var first = true;
+  for (var col = 1; col < lastCol; col++) {
+    var headingText = remediesData[0][col];
+    if (headingText !== "Select") {
+      if (!first) body.appendPageBreak();
+      first = false;
+
+      // Build table data (excluding reference image row)
+      var tableData = [];
+      for (var r = 0; r < 11; r++) {
+        tableData.push([remediesData[r][0] || '', remediesData[r][col] || '']);
+      }
+
+      // Create table
+      var tbl = body.appendTable();
+      for (var r = 0; r < tableData.length; r++) {
+        var row = tbl.appendTableRow();
+        var cell0 = row.appendTableCell(tableData[r][0]);
+        var cell1 = row.appendTableCell(tableData[r][1]);
+
+        cell0.editAsText().setBold(true);
+        if (r === 0) {
+          cell0.editAsText().setFontSize(9);
+          cell1.editAsText().setBold(true).setFontSize(9);
+        } else {
+          cell1.editAsText().setBold(false);
+        }
+      }
+
+      // Resize columns to determine right edge
+      var maxLen0 = 0, maxLen1 = 0;
+      for (var r = 0; r < tableData.length; r++) {
+        maxLen0 = Math.max(maxLen0, getMaxWordLength(tableData[r][0]));
+        maxLen1 = Math.max(maxLen1, getMaxWordLength(tableData[r][1]));
+      }
+
+      var charWidth = 7;
+      var padding = 20;
+      var width0 = maxLen0 * charWidth + padding;
+      var contentWidth = body.getPageWidth() - body.getMarginLeft() - body.getMarginRight() - 20;
+      var width1 = contentWidth - width0;
+
+      tbl.setColumnWidth(0, width0);
+      tbl.setColumnWidth(1, width1);
+
+      // Insert image below the table, aligned with table width
+      var matchIndex = s14Data.findIndex(val => val === headingText);
+      var imageUrl = matchIndex !== -1 ? s14Images[matchIndex] : '';
+      var fileId = getDriveFileIdFromUrl(imageUrl);
+
+      if (fileId) {
+        try {
+          var imgBlob = DriveApp.getFileById(fileId).getBlob();
+          var img = body.appendImage(imgBlob);
+
+          // Set max width to table width and scale proportionally
+          var originalWidth = img.getWidth();
+          var originalHeight = img.getHeight();
+          var maxWidth = width1 * 0.4; // shrink to 70% of table width
+          var scaleFactor = Math.min(maxWidth / originalWidth, 1); // avoid enlarging
+
+          img.setWidth(originalWidth * scaleFactor);
+          img.setHeight(originalHeight * scaleFactor);
+
+        } catch (e) {
+          Logger.log("❌ Failed to insert image for " + headingText + ": " + e);
+        }
+      }
+    }
+  }
+}
+
+
+
+
+
+  
+  var url = doc.getUrl();
+  SpreadsheetApp.getUi().alert('Report created: ' + url);
+}
+
+// Helper function to get max word length in a text
+function getMaxWordLength(text) {
+  if (!text) return 0;
+  var words = text.split(/\s+/);
+  var maxLen = 0;
+  for (var w = 0; w < words.length; w++) {
+    maxLen = Math.max(maxLen, words[w].length);
+  }
+  return maxLen;
+}
+
+// Helper function to extract column data from 2D array (0-indexed)
+function extractColumn(data, col, startRow, endRow) {
+  var result = [];
+  for (var r = startRow - 1; r < endRow; r++) {
+    result.push(data[r][col - 1] || '');
+  }
+  return result;
+}
+
+// Helper function to extract 2D range from 2D array (0-indexed columns and rows)
+function extract2D(data, startCol, startRow, endCol, endRow) {
+  var result = [];
+  for (var r = startRow - 1; r < endRow; r++) {
+    var row = [];
+    for (var c = startCol - 1; c < endCol; c++) {
+      row.push(data[r][c] || '');
+    }
+    result.push(row);
+  }
+  return result;
+}
+
+// Helper to set bold for entire row
+function setRowBold(row, isBold) {
+  for (var c = 0; c < row.getNumChildren(); c++) {
+    row.getChild(c).editAsText().setBold(isBold);
+  }
+}
+
+// Function to add client info table (for D2:G4)
+function addClientInfoTable(body, infoData) {
+  var table = body.appendTable();
+  for (var i = 0; i < infoData.length; i++) {
+    var row = table.appendTableRow();
+    for (var j = 0; j < infoData[i].length; j++) {
+      var cell = row.appendTableCell(infoData[i][j]);
+      cell.editAsText().setBold(j === 0 || j === 2);
+    }
+  }
+}
+
+// Function to add sheet table like BSPST
+function addSheetTable(body, ss, sheetName, rangeStr, filterFn) {
+  var sheet = ss.getSheetByName(sheetName);
+  if (sheet) {
+    var data = sheet.getRange(rangeStr).getDisplayValues();
+    var tableData = [];
+    for (var i = 0; i < data.length; i++) {
+      if (filterFn(data, i)) {
+        tableData.push(data[i].slice());
+      }
+    }
+    if (tableData.length > 0) {
+      var tbl = body.appendTable();
+      for (var m = 0; m < tableData.length; m++) {
+        var row = tbl.appendTableRow();
+        for (var j = 0; j < tableData[m].length; j++) {
+          var cell = row.appendTableCell(tableData[m][j]);
+          cell.editAsText().setBold(m === 0);
+        }
+      }
+      // Resize columns
+      var numCols = tableData[0].length;
+      var maxLens = new Array(numCols).fill(0);
+      for (var m = 0; m < tableData.length; m++) {
+        for (var j = 0; j < numCols; j++) {
+          maxLens[j] = Math.max(maxLens[j], getMaxWordLength(tableData[m][j]));
+        }
+      }
+      var charWidth = 7;
+      var padding = 20;
+      var sumLeft = 0;
+      for (var j = 0; j < numCols - 1; j++) {
+        var w = maxLens[j] * charWidth + padding;
+        tbl.setColumnWidth(j, w);
+        sumLeft += w;
+      }
+      var contentWidth = body.getPageWidth() - body.getMarginLeft() - body.getMarginRight() - 20;
+      var rightWidth = contentWidth - sumLeft;
+      tbl.setColumnWidth(numCols - 1, rightWidth);
+    }
+  }
+}
+
+// Function to add serial table like PPST/PBST
+function addSerialTable(body, ss, sheetName, rangeStr) {
+  var sheet = ss.getSheetByName(sheetName);
+  if (sheet) {
+    var data = sheet.getRange(rangeStr).getDisplayValues();
+    var tableData = [];
+    var serial = 1;
+    for (var i = 0; i < data.length; i++) {
+      var value = data[i][0];
+      if (value && value !== 'Select') {
+        tableData.push([i === 0 ? 'S.N.' : serial.toString(), value]);
+        if (i !== 0) serial++;
+      }
+    }
+    if (tableData.length > 0) {
+      var tbl = body.appendTable();
+      for (var m = 0; m < tableData.length; m++) {
+        var row = tbl.appendTableRow();
+        for (var j = 0; j < tableData[m].length; j++) {
+          var cell = row.appendTableCell(tableData[m][j]);
+          cell.editAsText().setBold(m === 0);
+        }
+      }
+      // Resize columns
+      var numCols = tableData[0].length;
+      var maxLens = new Array(numCols).fill(0);
+      for (var m = 0; m < tableData.length; m++) {
+        for (var j = 0; j < numCols; j++) {
+          maxLens[j] = Math.max(maxLens[j], getMaxWordLength(tableData[m][j]));
+        }
+      }
+      var charWidth = 7;
+      var padding = 20;
+      var sumLeft = 0;
+      for (var j = 0; j < numCols - 1; j++) {
+        var w = maxLens[j] * charWidth + padding;
+        tbl.setColumnWidth(j, w);
+        sumLeft += w;
+      }
+      var contentWidth = body.getPageWidth() - body.getMarginLeft() - body.getMarginRight() - 20;
+      var rightWidth = contentWidth - sumLeft;
+      tbl.setColumnWidth(numCols - 1, rightWidth);
+    }
+  }
+}
+
+// Function to add remedies section
+function addRemediesSection(body, heading, ss, sheetName, valueRange, mainRange, subRange, clientInfo1, clientInfo2) {
+  body.appendPageBreak();
+  var headingPara = body.appendParagraph(heading);
+  headingPara.setHeading(DocumentApp.ParagraphHeading.HEADING2);
+  body.appendParagraph('');
+  addClientInfoTable(body, clientInfo1);
+  body.appendParagraph('');
+  addClientInfoTable(body, clientInfo2);
+  
+  var stmtSheet = ss.getSheetByName(sheetName);
+  if (stmtSheet) {
+    var valuesL = stmtSheet.getRange(valueRange).getDisplayValues();
+    var triggerMain = stmtSheet.getRange(mainRange).getDisplayValues();
+    var triggerSub = stmtSheet.getRange(subRange).getDisplayValues();
+    
+    var groupSize = 11;
+    var numGroups = 10; // 110 rows / 11 = 10 groups
+    var mainCounter = 0;
+    var subCounter = 0;
+    
+    for (var g = 0; g < numGroups; g++) {
+      var groupStart = g * groupSize;
+      var mainText = valuesL[groupStart][0];
+      var mainTrigger = triggerMain[groupStart][0];
+      if (mainTrigger !== 'Select' && mainText) {
+        if (g > 0) {
+          body.appendParagraph('');
+          body.appendParagraph('');
+        }
+        mainCounter++;
+        subCounter = 0;
+        
+        var pMain = body.appendParagraph(mainCounter + '. ' + mainText);
+        pMain.editAsText().setBold(true);
+        body.appendParagraph('');
+        
+        // Collect subs
+        var subData = [];
+        for (var s = 1; s < groupSize; s++) {
+          var idx = groupStart + s;
+          var text = valuesL[idx][0];
+          if (!text) continue;
+          var subTrigger = triggerSub[idx][0];
+          if (mainTrigger !== 'Select' && subTrigger !== 'Select') {
+            subCounter++;
+            var letter = String.fromCharCode(96 + subCounter);
+            subData.push({letter: letter, text: text});
+          }
+        }
+        
+        if (subData.length > 0) {
+          var currentTable = body.appendTable();
+          for (var sd = 0; sd < subData.length; sd++) {
+            var row = currentTable.appendTableRow();
+            var cell1 = row.appendTableCell('(' + subData[sd].letter + ')');
+            var cell2 = row.appendTableCell(subData[sd].text);
+            cell1.editAsText().setBold(false);
+            cell2.editAsText().setBold(false);
+          }
+          // Resize columns
+          var maxLen0 = 0;
+          var maxLen1 = 0;
+          for (var sd = 0; sd < subData.length; sd++) {
+            maxLen0 = Math.max(maxLen0, getMaxWordLength('(' + subData[sd].letter + ')'));
+            maxLen1 = Math.max(maxLen1, getMaxWordLength(subData[sd].text));
+          }
+          var charWidth = 7;
+          var padding = 20;
+          var width0 = maxLen0 * charWidth + padding;
+          var contentWidth = body.getPageWidth() - body.getMarginLeft() - body.getMarginRight() - 20;
+          var width1 = contentWidth - width0;
+          currentTable.setColumnWidth(0, width0);
+          currentTable.setColumnWidth(1, width1);
+        }
+      }
+    }
+  }
+}
+
+//Reset
+
+
+
+function resetbspst() {
+    resetSheet('BSPST', ['A2:A51', 'B2:B51', 'C2:C51'], 'Select');
+  }
+
+  function resetpbst() {
+    resetSheet('PBST', ['A2:A51', 'C2:C51','F2:F51', 'H2:H51','I2:I51'], 'Select');
+  }
+
+  function resetppst() {
+    resetSheet('PPST', ['A2:A51', 'C2:C51', 'E2:E51','G2:G51', 'I2:I51', 'K2:K51','M2:M51'], 'Select');
+  }
+
+  function resetapbh() {
+    resetSheet('Astro PB hit', ['B8:B17','B19:B28','B30:B39','B41:B50','B52:B61','B63:B72','B74:B83','B85:B94','B96:B105','B107:B116','C7:C116','E7:E116','G7:G116','H8:H17','H19:H28','H30:H39','H41:H50','H52:H61','H63:H72','H74:H83','H85:H94','H96:H105','H107:H116','I7','I18','I29','I40','I51','I62','I73','I84','I95','I106'], 'Select');
+  }
+
+  function resetapph() {
+    resetSheet('Astro PP hit', ['B8:B17','B19:B28','B30:B39','B41:B50','B52:B61','B63:B72','B74:B83','B85:B94','B96:B105','B107:B116','C7:C116','E7:E116','G7:G116','H8:H17','H19:H28','H30:H39','H41:H50','H52:H61','H63:H72','H74:H83','H85:H94','H96:H105','H107:H116','I7','I18','I29','I40','I51','I62','I73','I84','I95','I106','K8:K17','K19:K28','K30:K39','K41:K50','K52:K61','K63:K72','K74:K83','K85:K94','K96:K105','K107:K116'], 'Select');
+  }
+
+  function resetvpbh() {
+    resetSheet('Vastu PB hit', ['C7:C116','E7','E18','E29','E40','E51','E62','E73','E84','E95','E106','F8:F17','F19:F28','F30:F39','F41:F50','F52:F61','F63:F72','F74:F83','F85:F94','F96:F105','F107:F116','G7','G18','G29','G40','G51','G62','G73','G84','G95','G106','I7:I116'], 'Select');
+  }
+
+  function resetvpph() {
+    resetSheet('Vastu PP hit', ['C7','C18','C29','C40','C51','C62','C73','C84','C95','C106','D8:D17','D19:D28','D30:D39','D41:D50','D52:D61','D63:D72','D74:D83','D85:D94','D96:D105','D107:D116','E7','E18','E29','E40','E51','E62','E73','E84','E95','E106','G7:G116','I7:I116','K7','K18','K29','K40','K51','K62','K73','K84','K95','K106'], 'Select');
+  }
+
+  function resetwa() {
+    resetSheet('WorkAstro', ['D3:D92', 'E53:E57'], 'Select');
+  }
+
+  function resetrtt() {
+    resetSheet('Remedies 3D 2D', ['B1:AB1'], 'Select');
+  }
+
+  function resetcd() {
+    resetSheet('ClientDetail', ['J3:J5', 'C8:C12', 'G8:G12'], 'Select', ['B2:B5','E2:E4','G2:G4','L3:M5','B8:B12','D8:F12','B20:E34']);
+  }
+
+  function resetall() {resetbspst();resetpbst();resetppst();resetapbh();resetapph();resetvpbh(); resetvpph();resetwa();resetrtt();resetcd();
+  }
+  function resetSheet(sheetName, dropdownRanges, dropdownDefault, clearRanges=[]) {
+    const start = Date.now();
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const sheet = ss.getSheetByName(sheetName);
+    if (sheet) {
+      const allRanges = [...dropdownRanges, ...clearRanges];
+      sheet.getRangeList(allRanges).getRanges().forEach(range => {
+        dropdownRanges.includes(range.getA1Notation()) ? range.setValue(dropdownDefault) : range.clearContent();
+      });
+    }
+    Logger.log(`Reset time for ${sheetName}: ${Date.now() - start}ms`);
+  }
